@@ -1,0 +1,15 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      # Override in a real deployment: export JWT_SIGNING_KEY=$(openssl rand -hex 32)
+      Jwt__SigningKey: "${JWT_SIGNING_KEY:-dev-only-signing-key-change-me-in-production-0123456789}"
+      Seed__Enabled: "${SEED_ENABLED:-false}"
+    volumes:
+      - taskflow-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  taskflow-data:
