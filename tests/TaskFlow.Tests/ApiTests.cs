@@ -273,6 +273,11 @@ public class ApiTests : IDisposable
             new { projectId, title = "x" }); // title too short
         Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
 
+        // Whitespace passes a raw length check but trims to an empty title.
+        var blankTitle = await c.PostAsJsonAsync($"/api/workspaces/{ws}/tasks",
+            new { projectId, title = "   " });
+        Assert.Equal(HttpStatusCode.BadRequest, blankTitle.StatusCode);
+
         var badProject = await c.PostAsJsonAsync($"/api/workspaces/{ws}/tasks",
             new { projectId = Guid.NewGuid(), title = "Valid title" });
         Assert.Equal(HttpStatusCode.BadRequest, badProject.StatusCode);

@@ -356,6 +356,10 @@ public class TasksController(AppDbContext db, TenantGuard guard, ActivityService
         [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey)
     {
         var (_, err) = await RequireAsync(workspaceId); if (err is not null) return err;
+        // StringLength counts spaces, so a whitespace-only title would pass DTO
+        // validation and then be trimmed to an empty title when stored.
+        if (req.Title.Trim().Length < 2)
+            return BadRequest(new { error = "Title must contain at least 2 non-space characters." });
 
         var project = await db.Projects.AsNoTracking()
             .FirstOrDefaultAsync(p => p.Id == req.ProjectId && p.WorkspaceId == workspaceId);
@@ -465,6 +469,8 @@ public class TasksController(AppDbContext db, TenantGuard guard, ActivityService
     public async Task<IActionResult> Update(Guid workspaceId, Guid id, UpdateTaskRequest req)
     {
         var (_, err) = await RequireAsync(workspaceId); if (err is not null) return err;
+        if (req.Title.Trim().Length < 2)
+            return BadRequest(new { error = "Title must contain at least 2 non-space characters." });
         var t = await db.Tasks.FirstOrDefaultAsync(t => t.Id == id && t.WorkspaceId == workspaceId);
         if (t is null) return NotFound(new { error = "Task not found." });
         if (t.Version != req.Version)
