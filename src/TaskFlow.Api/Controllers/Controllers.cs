@@ -269,6 +269,10 @@ public class ProjectsController(AppDbContext db, TenantGuard guard, ActivityServ
     public async Task<IActionResult> Create(Guid workspaceId, CreateProjectRequest req)
     {
         var (_, err) = await RequireAsync(workspaceId); if (err is not null) return err;
+        // StringLength counts spaces, so a padded one-character name (" a ")
+        // would pass DTO validation and then be trimmed below the minimum.
+        if (req.Name.Trim().Length < 2)
+            return BadRequest(new { error = "Name must contain at least 2 non-space characters." });
         var p = new Project
         {
             WorkspaceId = workspaceId, Name = req.Name.Trim(), Description = req.Description,
@@ -309,6 +313,8 @@ public class ProjectsController(AppDbContext db, TenantGuard guard, ActivityServ
     public async Task<IActionResult> Update(Guid workspaceId, Guid id, UpdateProjectRequest req)
     {
         var (_, err) = await RequireAsync(workspaceId); if (err is not null) return err;
+        if (req.Name.Trim().Length < 2)
+            return BadRequest(new { error = "Name must contain at least 2 non-space characters." });
         var p = await db.Projects.FirstOrDefaultAsync(p => p.Id == id && p.WorkspaceId == workspaceId);
         if (p is null) return NotFound(new { error = "Project not found." });
         if (p.Version != req.Version)

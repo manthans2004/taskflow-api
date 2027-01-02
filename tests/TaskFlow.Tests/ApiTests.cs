@@ -282,6 +282,16 @@ public class ApiTests : IDisposable
             new { projectId = Guid.NewGuid(), title = "Valid title" });
         Assert.Equal(HttpStatusCode.BadRequest, badProject.StatusCode);
 
+        // Same whitespace gap for project names, on both create and update:
+        // padding passes the raw length check but trims below the 2-char minimum.
+        var blankProject = await c.PostAsJsonAsync($"/api/workspaces/{ws}/projects",
+            new { name = " a " });
+        Assert.Equal(HttpStatusCode.BadRequest, blankProject.StatusCode);
+
+        var blankRename = await c.PutAsJsonAsync($"/api/workspaces/{ws}/projects/{projectId}",
+            new { name = " b ", version = 1 });
+        Assert.Equal(HttpStatusCode.BadRequest, blankRename.StatusCode);
+
         var stats1 = await c.GetAsync($"/api/workspaces/{ws}/stats");
         Assert.Equal("MISS", stats1.Headers.GetValues("X-Cache").Single());
         var stats2 = await c.GetAsync($"/api/workspaces/{ws}/stats");
